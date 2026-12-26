@@ -20,6 +20,7 @@ TrioAgents/
 ├── app/                               # The web app (this folder is what Vercel publishes)
 │   ├── index.html                     # The app: screens, calculations, Excel export
 │   ├── cloud.js                       # Online mode: login, admin approval, shared data, live updates
+│   ├── picker.js                      # Searchable dropdown for agents and cases
 │   ├── config.js                      # Supabase address and public key (fill in once)
 │   ├── vercel.json                    # Hosting settings (security headers)
 │   └── vendor/                        # Libraries: supabase-js 2.118.0, SheetJS 0.18.5
@@ -56,6 +57,11 @@ If `app/config.js` has no Supabase address, the app works as before:
 
 - **Opened directly in a browser:** data is saved only in that browser (`localStorage`).
 - **Run as a Claude artifact:** it uses Claude's shared database.
+
+### Searching in the dropdowns
+
+The agent and case dropdowns have a search box. Type any part of the client name, agent or month
+(`2026-12` or `12/2026`), in any order. Arrow keys, Enter and Esc work too.
 
 ### Import and export (ייבוא וייצוא)
 

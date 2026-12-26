@@ -36,6 +36,24 @@ html.cloud:not(.ready) #app{display:none}
 #gate input{width:100%}#gate button{width:100%;padding:10px}button.gg{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .or{text-align:center;color:var(--mute);font-size:.85rem}button:disabled{opacity:.6;cursor:default}
 #ubar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px;font-size:.9rem}
+/* Searchable dropdown (picker.js) */
+.pk-btn{display:flex;align-items:center;gap:8px;width:100%;min-width:0;text-align:start;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:400;transition:border-color .15s,box-shadow .15s}
+.pk-btn:hover:not(:disabled){border-color:var(--accent)}.pk-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.pk-val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk-none .pk-val{color:var(--mute)}
+.pk-btn svg,.pk-pop svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pk-btn svg{color:var(--mute);transition:transform .15s}.pk-btn[aria-expanded="true"] svg{transform:rotate(180deg);color:var(--accent)}
+.pk-pop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(8,32,27,.2),0 2px 6px rgba(8,32,27,.08);overflow:hidden;animation:pk-in .14s ease-out}
+@keyframes pk-in{from{opacity:0;transform:translateY(-4px)}}
+.pk-bar{display:flex;align-items:center;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);color:var(--mute)}.pk-bar:focus-within{color:var(--accent)}
+.pk-bar input{flex:1;min-width:0;border:0;background:none;padding:8px 0;font-size:1rem;outline:none}.pk-bar input::placeholder{color:var(--mute);opacity:1}
+.pk-clear{display:flex;padding:3px;border-radius:50%;background:var(--soft);color:var(--mute)}.pk-clear:hover{color:var(--ink)}.pk-clear svg{width:14px;height:14px}
+.pk-list{position:relative;max-height:280px;overflow-y:auto;overscroll-behavior:contain;padding:6px}
+.pk-opt{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;cursor:pointer}.pk-opt.pk-on{background:var(--soft)}
+.pk-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}.pk-title{overflow-wrap:anywhere}.pk-meta{font-size:.8rem;color:var(--mute);overflow-wrap:anywhere}
+.pk-gen .pk-title{color:var(--mute)}.pk-opt svg{color:var(--accent);visibility:hidden}.pk-opt[aria-selected="true"] svg{visibility:visible}.pk-opt[aria-selected="true"] .pk-title{font-weight:700}
+.pk-opt mark{background:none;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.pk-empty{padding:22px 12px;text-align:center;color:var(--mute);overflow-wrap:anywhere}.pk-foot{padding:6px 14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.pk-pop{animation:none}.pk-btn,.pk-btn svg{transition:none}}
 </style>
 </head>
 <body>
@@ -140,6 +158,7 @@ html.cloud:not(.ready) #app{display:none}
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/supabase-2.118.0.js"></script>
 <script src="cloud.js"></script>
+<script src="picker.js"></script>
 <script>
 var KEY='agents-books-v1',D={agents:[],cases:[],pays:[],lines:[]};
 try{var st=localStorage.getItem(KEY);if(st)D=JSON.parse(st)||D;}catch(e){}
@@ -424,6 +443,14 @@ $('ioAct').onchange=ioUpdate;$('ioFmt').onchange=ioUpdate;
 $('ioGo').onclick=function(){if($('ioAct').value==='imp'){if(CANW)$('imp').click();return}
  if($('ioFmt').value==='xlsx')exportExcel();else exportJson()};
 ioUpdate();
+// Searchable dropdowns for agents and cases. Without picker.js the regular dropdowns keep working.
+if(window.Picker){
+ var caseInfo=function(withAgent){return function(id){var c=D.cases.filter(function(c){return c.id===id})[0];if(!c)return null;
+  var m=String(c.month||''),ag=withAgent?agentName(c.agent):'';
+  return{title:String(c.name||''),meta:[ag,m].filter(Boolean).join(' · '),keys:m.split('-').reverse().join('/')}}};
+ ['cA','pA'].forEach(function(i){Picker.enhance($(i),{placeholder:'אין סוכנים עדיין',search:'חיפוש סוכן/ת…',empty:'אין סוכנים עדיין.'})});
+ Picker.enhance($('lC'),{placeholder:'',search:'חיפוש לפי לקוח, סוכן/ת או חודש…',empty:'אין תיקים עדיין.',describe:caseInfo(true)});
+ Picker.enhance($('pC'),{placeholder:'',search:'חיפוש לפי לקוח או חודש…',empty:'אין תיקים עדיין.',describe:caseInfo(false)})}
 var CLOUD=!!(window.Cloud&&Cloud.enabled);
 (async function(){
  try{

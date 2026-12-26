@@ -11,7 +11,7 @@
       ]
     },
     {
-      "source": "/(index.html|config.js|cloud.js)?",
+      "source": "/(index.html|config.js|cloud.js|picker.js)?",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ]
