@@ -28,6 +28,12 @@ th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white
 .box{background:var(--soft);border-radius:8px;padding:10px}.box small{color:var(--mute);display:block}.box b{font-size:1.2rem}
 .good{color:var(--good)}.bad{color:var(--bad)}.mute{color:var(--mute)}
 .tag{padding:2px 8px;border-radius:10px;background:var(--soft);font-size:.8rem}
+/* Table header that stays visible while the page scrolls (see stickHeads) */
+.hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line)}.hd table{table-layout:fixed}
+/* Open / closed cases */
+.st{display:inline-block;margin-inline-end:8px;padding:1px 9px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-size:.78rem;font-weight:700}
+.c-closed .st{border-color:var(--mute);background:var(--mute);color:var(--card)}
+.c-closed>td{background:var(--bg)}.c-open>td:first-child{box-shadow:inset -4px 0 0 var(--accent)}.c-closed>td:first-child{box-shadow:inset -4px 0 0 var(--mute)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 [hidden]{display:none!important}
 html.cloud:not(.ready) #app{display:none}
@@ -137,7 +143,11 @@ html.cloud:not(.ready) #app{display:none}
 
 <section><h2>מבט כללי</h2>
 <div class="sum" id="tot"></div>
-<label style="max-width:260px">סינון תיקים לפי חודש (היתרות תמיד מצטברות)<input id="fM" type="month"></label>
+<div class="grid" style="max-width:540px">
+<label>סינון תיקים לפי חודש<input id="fM" type="month"></label>
+<label>סינון תיקים לפי מצב<select id="fS"><option value="">כל התיקים</option><option value="open">פתוחים בלבד</option><option value="closed">סגורים בלבד</option></select></label>
+</div>
+<p class="mute" style="margin:8px 0 0;font-size:.85rem">הסינון משפיע רק על רשימת התיקים. הסכומים והיתרות תמיד כוללים את כל התיקים.</p>
 </section>
 <div id="agents"></div>
 <section id="gensec"></section>
@@ -178,7 +188,7 @@ function save(){
   D[c].forEach(function(it){seen[it.id]=1;var js=sj(it);if(SYNC[c][it.id]!==js){SYNC[c][it.id]=js;DB.collection(c).doc(it.id).set(JSON.parse(js)).catch(werr)}});
   Object.keys(SYNC[c]).forEach(function(id){if(!seen[id]){delete SYNC[c][id];DB.collection(c).doc(id).delete().catch(werr)}})})}
 function saveVat(){if(!DB||!CANW)return;clearTimeout(vt);vt=setTimeout(function(){DB.doc('settings/main').set({vat:parseFloat($('vat').value)||0}).catch(werr)},600)}
-function applyRO(){if(CANW)return;document.querySelectorAll('input,select,button').forEach(function(el){if(el.id==='fM'||el.id==='ioAct'||el.id==='ioFmt'||(el.id==='ioGo'&&$('ioAct').value==='exp')||el.getAttribute('data-t')==='xc')return;el.disabled=true})}
+function applyRO(){if(CANW)return;document.querySelectorAll('input,select,button').forEach(function(el){if(el.id==='fM'||el.id==='fS'||el.id==='ioAct'||el.id==='ioFmt'||(el.id==='ioGo'&&$('ioAct').value==='exp')||el.getAttribute('data-t')==='xc')return;el.disabled=true})}
 var $=function(i){return document.getElementById(i)};
 $('lD').valueAsDate=new Date();$('pD').valueAsDate=new Date();$('cM').value=new Date().toISOString().slice(0,7);
 function f(n){return n.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪'}
@@ -201,19 +211,20 @@ function render(){
  if(k3)$('lC').value=k3;
  fillCases();
  $('alist').innerHTML=D.agents.length?D.agents.map(function(a){return '<span class="tag">'+esc(a.name)+' – '+a.pct+'% לסוכן/ת, '+(100-a.pct)+'% לי</span> '}).join(' '):'<span class="mute">הוסיפי סוכן/ת כדי להתחיל.</span>';
- var T={iN:0,eN:0,iV:0,eV:0,my:0},fm=$('fM').value,h='';
+ var T={iN:0,eN:0,iV:0,eV:0,my:0},fm=$('fM').value,fs=$('fS').value,h='';
  D.agents.forEach(function(a){
   var cs=D.cases.filter(function(c){return c.agent===a.id}),earned=0,openPaid=0,openExp=0,rem=0,rows='';
   cs.forEach(function(c){var x=cc(c.id);T.iN+=x.iN;T.eN+=x.eN;T.iV+=x.iV;T.eV+=x.eV;
    var share=x.profit*a.pct/100;T.my+=x.profit-share;
    var paid=sumP(function(p){return p.caseId===c.id&&(p.type==='adv'||p.type==='fin')}),left=share-paid;
    if(c.closed){earned+=share;rem+=left}else{openPaid+=paid;openExp+=share}
-   if(fm&&c.month!==fm)return;
+   if((fm&&c.month!==fm)||(fs&&(fs==='closed')!==!!c.closed))return;
+   var cl=c.closed?'c-closed':'c-open';
    var stt=c.closed?(left<-0.005?'<b class="bad">שולם יותר מדי: '+f(-left)+'</b>':Math.abs(left)<0.005?'<span class="good">שולם במלואו</span>':'נשאר לשלם: '+f(left))
-     :(paid>share+0.005?'<b class="bad">מקדמה גבוהה מהחלק: '+f(paid-share)+'</b>':'<span class="mute">פתוח, מקדמות: '+f(paid)+'</span>');
+     :(paid>share+0.005?'<b class="bad">מקדמה גבוהה מהחלק: '+f(paid-share)+'</b>':'<span class="mute">מקדמות: '+f(paid)+'</span>');
    var ls=D.lines.filter(function(l){return l.caseId===c.id});
-   rows+='<tr><td>'+c.month+'</td><td>'+esc(c.name)+'</td><td>'+f(x.profit)+'</td><td>'+f(share)+'</td><td>'+f(paid)+'</td><td>'+stt+'</td><td><button class="g" data-t="close" data-i="'+c.id+'">'+(c.closed?'פתיחה מחדש':'סגירת תיק')+'</button> <button class="g" data-t="edc" data-i="'+c.id+'">תיקון תיק</button> <button class="g" data-t="xc" data-i="'+c.id+'">ייצוא התיק לאקסל</button> <button class="g" data-t="delc" data-i="'+c.id+'">מחיקה</button></td></tr>'+
-   '<tr><td colspan="7"><div class="wide"><table><tr><th>סיכום התיק</th><th>לפני מע״מ</th><th>מע״מ</th><th>כולל מע״מ</th></tr><tr><td class="good">הכנסות</td><td>'+f(x.iN)+'</td><td>'+f(x.iV)+'</td><td>'+f(x.iN+x.iV)+'</td></tr><tr><td class="bad">הוצאות</td><td>'+f(x.eN)+'</td><td>'+f(x.eV)+'</td><td>'+f(x.eN+x.eV)+'</td></tr><tr><th>הפרש (רווח / מע״מ לתשלום)</th><th>'+f(x.iN-x.eN)+'</th><th>'+f(x.iV-x.eV)+'</th><th>'+f((x.iN+x.iV)-(x.eN+x.eV))+'</th></tr></table></div><details><summary>פירוט השורות בתיק ('+ls.length+')</summary><div class="wide"><table>'+(ls.length?LH+ls.map(lineRow).join(''):'<tr><td class="mute">עדיין לא הוזנו שורות.</td></tr>')+'</table></div></details></td></tr>'});
+   rows+='<tr class="'+cl+'"><td>'+c.month+'</td><td><span class="st">'+(c.closed?'סגור':'פתוח')+'</span>'+esc(c.name)+'</td><td>'+f(x.profit)+'</td><td>'+f(share)+'</td><td>'+f(paid)+'</td><td>'+stt+'</td><td><button class="g" data-t="close" data-i="'+c.id+'">'+(c.closed?'פתיחה מחדש':'סגירת תיק')+'</button> <button class="g" data-t="edc" data-i="'+c.id+'">תיקון תיק</button> <button class="g" data-t="xc" data-i="'+c.id+'">ייצוא התיק לאקסל</button> <button class="g" data-t="delc" data-i="'+c.id+'">מחיקה</button></td></tr>'+
+   '<tr class="'+cl+'"><td colspan="7"><div class="wide"><table><tr><th>סיכום התיק</th><th>לפני מע״מ</th><th>מע״מ</th><th>כולל מע״מ</th></tr><tr><td class="good">הכנסות</td><td>'+f(x.iN)+'</td><td>'+f(x.iV)+'</td><td>'+f(x.iN+x.iV)+'</td></tr><tr><td class="bad">הוצאות</td><td>'+f(x.eN)+'</td><td>'+f(x.eV)+'</td><td>'+f(x.eN+x.eV)+'</td></tr><tr><th>הפרש (רווח / מע״מ לתשלום)</th><th>'+f(x.iN-x.eN)+'</th><th>'+f(x.iV-x.eV)+'</th><th>'+f((x.iN+x.iV)-(x.eN+x.eV))+'</th></tr></table></div><details><summary>פירוט השורות בתיק ('+ls.length+')</summary><div class="wide"><table>'+(ls.length?LH+ls.map(lineRow).join(''):'<tr><td class="mute">עדיין לא הוזנו שורות.</td></tr>')+'</table></div></details></td></tr>'});
   var gen=sumP(function(p){return p.agent===a.id&&!p.caseId&&(p.type==='adv'||p.type==='fin')});
   rem-=gen;
   var loan=sumP(function(p){return p.agent===a.id&&p.type==='loan'})-sumP(function(p){return p.agent===a.id&&p.type==='rep'});
@@ -227,16 +238,36 @@ function render(){
    box('נטו אחרי קיזוז הלוואה',f(net),net<-0.005?'bad':'good')+
    box('חלק צפוי מתיקים פתוחים',f(openExp))+box('מקדמות על תיקים פתוחים',f(openPaid))+'</div>'+
    (net<-0.005?'<p class="bad"><b>שימי לב: שולם לסוכן/ת יותר ממה שמגיע, בפער של '+f(-net)+'.</b></p>':'')+
-   '<div class="wide"><table><tr><th>חודש</th><th>תיק</th><th>רווח לפני מע״מ</th><th>חלק הסוכן/ת</th><th>שולם</th><th>מצב</th><th></th></tr>'+(rows||'<tr><td colspan="7" class="mute">אין תיקים להצגה.</td></tr>')+'</table></div>'+
-   (pr?'<details style="margin-top:10px"><summary>תשלומים והלוואות</summary><div class="wide"><table><tr><th>תאריך</th><th>סוג</th><th>תיק</th><th>סכום</th><th></th></tr>'+pr+'</table></div></details>':'')+'</section>'});
+   '<div class="wide stick"><table><tr><th>חודש</th><th>תיק</th><th>רווח לפני מע״מ</th><th>חלק הסוכן/ת</th><th>שולם</th><th>מצב</th><th></th></tr>'+(rows||'<tr><td colspan="7" class="mute">אין תיקים להצגה.</td></tr>')+'</table></div>'+
+   (pr?'<details style="margin-top:10px"><summary>תשלומים והלוואות</summary><div class="wide stick"><table><tr><th>תאריך</th><th>סוג</th><th>תיק</th><th>סכום</th><th></th></tr>'+pr+'</table></div></details>':'')+'</section>'});
  $('agents').innerHTML=h;
  var gl=D.lines.filter(function(l){return !l.caseId});
  gl.forEach(function(l){var x=lc(l);if(l.type==='inc'){T.iN+=x.net;T.iV+=x.vat;T.my+=x.net}else{T.eN+=x.net;T.eV+=x.vat;T.my-=x.net}});
- $('gensec').innerHTML=gl.length?'<h2>הכנסות והוצאות כלליות (ללא תיק, כולן שלי)</h2><div class="wide"><table>'+LH+gl.map(lineRow).join('')+'</table></div>':'';
+ $('gensec').innerHTML=gl.length?'<h2>הכנסות והוצאות כלליות (ללא תיק, כולן שלי)</h2><div class="wide stick"><table>'+LH+gl.map(lineRow).join('')+'</table></div>':'';
  $('gensec').style.display=gl.length?'':'none';
  var vb=T.iV-T.eV;
  $('tot').innerHTML=box('הכנסות לפני מע״מ',f(T.iN))+box('הוצאות לפני מע״מ',f(T.eN))+box('רווח לפני מע״מ',f(T.iN-T.eN))+box('החלק שלי מהרווח',f(T.my),'good')+box('מע״מ עסקאות / תשומות',f(T.iV)+' / '+f(T.eV))+box(vb>=0?'מע״מ לתשלום':'מע״מ להחזר',f(Math.abs(vb)));
+ stickHeads();
 }
+// Keeps the header row of each ".stick" table visible while the page scrolls. The table scrolls sideways
+// in its own box, so CSS alone can't pin its header to the page: a copy of the header row is laid over
+// the real one, outside that box, and follows its column widths and sideways scroll.
+var HRO=null;
+function stickHeads(){
+ if(!window.ResizeObserver)return;
+ if(HRO)HRO.disconnect();
+ HRO=new ResizeObserver(function(es){new Set(es.map(function(e){return e.target._fit})).forEach(function(fit){fit()})});
+ document.querySelectorAll('.stick').forEach(function(w){
+  var t=w.querySelector('table'),row=t.rows[0],hd=document.createElement('div'),ct=document.createElement('table'),cr=row.cloneNode(true);
+  hd.className='hd';hd.setAttribute('aria-hidden','true');ct.appendChild(cr);hd.appendChild(ct);w.parentNode.insertBefore(hd,w);
+  var sync=function(){hd.scrollLeft=w.scrollLeft};
+  var fit=function(){var h=row.getBoundingClientRect().height;if(!h)return;
+   ct.style.width=t.getBoundingClientRect().width+'px';
+   for(var i=0;i<row.cells.length;i++)cr.cells[i].style.width=row.cells[i].getBoundingClientRect().width+'px';
+   cr.style.height=h+'px';hd.style.marginBottom=-hd.getBoundingClientRect().height+'px';sync()};
+  w.addEventListener('scroll',sync,{passive:true});fit();
+  // Watch the cells, not only the table: a late web font moves columns without resizing the table.
+  [t].concat([].slice.call(row.cells)).forEach(function(el){el._fit=fit;HRO.observe(el)})})}
 $('pA').onchange=fillCases;
 $('addA').onclick=function(){var n=$('an').value.trim(),p=parseFloat($('ap').value);if(!n||isNaN(p)){$('an').focus();return}D.agents.push({id:uid(),name:n,pct:p});$('an').value='';save();render()};
 $('addC').onclick=function(){if(!$('cA').value){$('an').focus();return}
@@ -261,7 +292,7 @@ document.body.addEventListener('click',function(e){var t=e.target.getAttribute('
  if(t==='dela'&&confirm('למחוק את הסוכן/ת עם כל התיקים והתשלומים?')){var ids=D.cases.filter(function(c){return c.agent===i}).map(function(c){return c.id});D.agents=D.agents.filter(function(a){return a.id!==i});D.cases=D.cases.filter(function(c){return c.agent!==i});D.pays=D.pays.filter(function(p){return p.agent!==i});D.lines=D.lines.filter(function(l){return ids.indexOf(l.caseId)<0})}
  save();render()});
 $('reset').onclick=function(){if(confirm('למחוק הכול?')){D={agents:[],cases:[],pays:[],lines:[]};save();render()}};
-$('vat').oninput=function(){render();applyRO();saveVat()};$('fM').oninput=render;
+$('vat').oninput=function(){render();applyRO();saveVat()};$('fM').oninput=$('fS').onchange=function(){render();applyRO()};
 var DL=null,editId=null,editC=null,editP=null;
 function saveFile(name,data,type){
  if(DL)return DL.save({filename:name,data:data});

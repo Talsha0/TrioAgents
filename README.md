@@ -63,6 +63,11 @@ If `app/config.js` has no Supabase address, the app works as before:
 The agent and case dropdowns have a search box. Type any part of the client name, agent or month
 (`2026-12` or `12/2026`), in any order. Arrow keys, Enter and Esc work too.
 
+### Open and closed cases
+
+Each case is marked **פתוח** (open) or **סגור** (closed, grey background). Under "מבט כללי" the case list can be
+filtered by month and by status. Filters only change the list: totals and balances always include every case.
+
 ### Import and export (ייבוא וייצוא)
 
 Choose an action (**ייצוא** / **ייבוא**) and a format (**אקסל** / **JSON**), then press the button.
