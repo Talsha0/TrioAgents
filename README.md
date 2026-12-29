@@ -67,6 +67,11 @@ If `app/config.js` has no Supabase address, the app works as before:
   **שמור שינויים** (save changes) button.
 - **גיבויים** (backup): import, export and deleting all data.
 
+### Light and dark mode
+
+The sun/moon switch at the top of the page changes between light and dark. The choice is saved in that browser only.
+Until it is used, the app follows the device's setting.
+
 ### Searching in the dropdowns
 
 The agent and case dropdowns have a search box. Type any part of the client name, agent or month
