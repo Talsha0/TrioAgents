@@ -61,10 +61,10 @@ If `app/config.js` has no Supabase address, the app works as before:
 ### Tabs
 
 - **מבט כללי** (overview): totals, VAT, and the balance of each agent.
-- **הוספה** (adding): agents, cases, income/expenses, payments and loans, and the VAT rate. Editing a record
-  opens its form here and returns to where you were after saving or cancelling.
+- **הוספה** (adding): agents, cases, income/expenses, payments and loans, and the VAT rate.
 - **תיקים** (records): all cases, lines and payments, for all agents or one agent.
-  Press a case to open its summary and lines.
+  Press a case to open its summary and lines. Editing opens a form right under the row, with a
+  **שמור שינויים** (save changes) button.
 - **גיבויים** (backup): import, export and deleting all data.
 
 ### Searching in the dropdowns
