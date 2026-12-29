@@ -64,6 +64,7 @@ If `app/config.js` has no Supabase address, the app works as before:
 - **הוספה** (adding): agents, cases, income/expenses, payments and loans, and the VAT rate. Editing a record
   opens its form here and returns to where you were after saving or cancelling.
 - **תיקים** (records): all cases, lines and payments, for all agents or one agent.
+  Press a case to open its summary and lines.
 - **גיבויים** (backup): import, export and deleting all data.
 
 ### Searching in the dropdowns

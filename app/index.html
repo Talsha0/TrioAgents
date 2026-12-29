@@ -34,6 +34,10 @@ th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white
 .st{display:inline-block;margin-inline-end:8px;padding:1px 9px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-size:.78rem;font-weight:700}
 .c-closed .st{border-color:var(--mute);background:var(--mute);color:var(--card)}
 .c-closed>td{background:var(--bg)}.c-open>td:first-child{box-shadow:inset -4px 0 0 var(--accent)}.c-closed>td:first-child{box-shadow:inset -4px 0 0 var(--mute)}
+/* A case row opens and closes its summary */
+.case{cursor:pointer}.case:hover>td{background:var(--soft)}
+.case-b{background:none;color:inherit;padding:4px 0;font-weight:700;text-align:start}.case-b::before{content:"";display:inline-block;margin-inline-end:8px;border:5px solid transparent;border-inline-start:7px solid var(--mute);border-inline-end:0;transition:transform .15s}
+.case-b[aria-expanded="true"]::before{transform:rotate(-90deg)}
 /* Main tabs: stay at the top while the page scrolls */
 .tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;height:var(--tabh);margin:0 -16px 12px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs button{flex:1;padding:0 4px;background:none;color:var(--mute);border-radius:0;border-bottom:3px solid transparent;font-weight:500;white-space:nowrap}
@@ -169,7 +173,7 @@ html.cloud:not(.ready) #app{display:none}
 <label>חודש<input id="fM" type="month"></label>
 <label>מצב<select id="fS"><option value="">כל התיקים</option><option value="open">פתוחים בלבד</option><option value="closed">סגורים בלבד</option></select></label>
 </div>
-<p class="mute" style="margin:8px 0 0;font-size:.85rem">סינון לפי חודש ומצב משפיע רק על רשימת התיקים. הסכומים והיתרות של כל סוכן/ת תמיד כוללים את כל התיקים.</p>
+<p class="mute" style="margin:8px 0 0;font-size:.85rem">לחיצה על תיק פותחת את הסיכום והשורות שלו. סינון לפי חודש ומצב משפיע רק על רשימת התיקים. הסכומים והיתרות של כל סוכן/ת תמיד כוללים את כל התיקים.</p>
 </section>
 <div id="agents"></div>
 <section id="gensec"></section>
@@ -211,7 +215,7 @@ function save(){
   D[c].forEach(function(it){seen[it.id]=1;var js=sj(it);if(SYNC[c][it.id]!==js){SYNC[c][it.id]=js;DB.collection(c).doc(it.id).set(JSON.parse(js)).catch(werr)}});
   Object.keys(SYNC[c]).forEach(function(id){if(!seen[id]){delete SYNC[c][id];DB.collection(c).doc(id).delete().catch(werr)}})})}
 function saveVat(){if(!DB||!CANW)return;clearTimeout(vt);vt=setTimeout(function(){DB.doc('settings/main').set({vat:parseFloat($('vat').value)||0}).catch(werr)},600)}
-function applyRO(){if(CANW)return;document.querySelectorAll('input,select,button').forEach(function(el){if(el.id==='fA'||el.id==='fM'||el.id==='fS'||el.hasAttribute('data-tab')||el.closest('.pk-btn,.pk-pop')||el.getAttribute('data-t')==='goa'||el.id==='ioAct'||el.id==='ioFmt'||(el.id==='ioGo'&&$('ioAct').value==='exp')||el.getAttribute('data-t')==='xc')return;el.disabled=true})}
+function applyRO(){if(CANW)return;document.querySelectorAll('input,select,button').forEach(function(el){if(el.id==='fA'||el.id==='fM'||el.id==='fS'||el.hasAttribute('data-tab')||el.className==='case-b'||el.closest('.pk-btn,.pk-pop')||el.getAttribute('data-t')==='goa'||el.id==='ioAct'||el.id==='ioFmt'||(el.id==='ioGo'&&$('ioAct').value==='exp')||el.getAttribute('data-t')==='xc')return;el.disabled=true})}
 var $=function(i){return document.getElementById(i)};
 $('lD').valueAsDate=new Date();$('pD').valueAsDate=new Date();$('cM').value=new Date().toISOString().slice(0,7);
 function f(n){return n.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪'}
@@ -226,6 +230,7 @@ function agentName(id){var a=D.agents.filter(function(a){return a.id===id})[0];r
 function lineRow(l){var x=lc(l);return '<tr><td>'+(l.date||'')+'</td><td class="'+(l.type==='inc'?'good':'bad')+'">'+(l.type==='inc'?'הכנסה':'הוצאה')+'</td><td>'+esc(l.desc||'')+'</td><td>'+f(x.net)+'</td><td>'+(x.r*100).toFixed(0)+'%</td><td>'+f(x.vat)+'</td><td>'+f(x.gross)+'</td><td><button class="g" data-t="edl" data-i="'+l.id+'">תיקון</button> <button class="g" data-t="dell" data-i="'+l.id+'">מחיקה</button></td></tr>'}
 var LH='<tr><th>תאריך</th><th>סוג</th><th>תיאור</th><th>לפני מע״מ</th><th>מע״מ</th><th>סכום מע״מ</th><th>כולל מע״מ</th><th></th></tr>';
 function fillCases(){var a=$('pA').value;$('pC').innerHTML='<option value="">ללא תיק ספציפי</option>'+D.cases.filter(function(c){return c.agent===a}).map(function(c){return '<option value="'+c.id+'">'+c.month+' – '+esc(c.name)+'</option>'}).join('')}
+var OPENC={}; // cases whose summary is open; kept here so live updates don't close them
 function render(){
  var opts=D.agents.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>'}).join('');
  var k1=$('cA').value,k2=$('pA').value,k3=$('lC').value;
@@ -249,8 +254,8 @@ function render(){
    var stt=c.closed?(left<-0.005?'<b class="bad">שולם יותר מדי: '+f(-left)+'</b>':Math.abs(left)<0.005?'<span class="good">שולם במלואו</span>':'נשאר לשלם: '+f(left))
      :(paid>share+0.005?'<b class="bad">מקדמה גבוהה מהחלק: '+f(paid-share)+'</b>':'<span class="mute">מקדמות: '+f(paid)+'</span>');
    var ls=D.lines.filter(function(l){return l.caseId===c.id});
-   rows+='<tr class="'+cl+'"><td>'+c.month+'</td><td><span class="st">'+(c.closed?'סגור':'פתוח')+'</span>'+esc(c.name)+'</td><td>'+f(x.profit)+'</td><td>'+f(share)+'</td><td>'+f(paid)+'</td><td>'+stt+'</td><td><button class="g" data-t="close" data-i="'+c.id+'">'+(c.closed?'פתיחה מחדש':'סגירת תיק')+'</button> <button class="g" data-t="edc" data-i="'+c.id+'">תיקון תיק</button> <button class="g" data-t="xc" data-i="'+c.id+'">ייצוא התיק לאקסל</button> <button class="g" data-t="delc" data-i="'+c.id+'">מחיקה</button></td></tr>'+
-   '<tr class="'+cl+'"><td colspan="7"><div class="wide"><table><tr><th>סיכום התיק</th><th>לפני מע״מ</th><th>מע״מ</th><th>כולל מע״מ</th></tr><tr><td class="good">הכנסות</td><td>'+f(x.iN)+'</td><td>'+f(x.iV)+'</td><td>'+f(x.iN+x.iV)+'</td></tr><tr><td class="bad">הוצאות</td><td>'+f(x.eN)+'</td><td>'+f(x.eV)+'</td><td>'+f(x.eN+x.eV)+'</td></tr><tr><th>הפרש (רווח / מע״מ לתשלום)</th><th>'+f(x.iN-x.eN)+'</th><th>'+f(x.iV-x.eV)+'</th><th>'+f((x.iN+x.iV)-(x.eN+x.eV))+'</th></tr></table></div><details data-d="'+c.id+'"><summary>פירוט השורות בתיק ('+ls.length+')</summary><div class="wide"><table>'+(ls.length?LH+ls.map(lineRow).join(''):'<tr><td class="mute">עדיין לא הוזנו שורות.</td></tr>')+'</table></div></details></td></tr>'});
+   rows+='<tr class="case '+cl+'" data-c="'+c.id+'"><td>'+c.month+'</td><td><button type="button" class="case-b" aria-expanded="'+!!OPENC[c.id]+'"><span class="st">'+(c.closed?'סגור':'פתוח')+'</span>'+esc(c.name)+'</button></td><td>'+f(x.profit)+'</td><td>'+f(share)+'</td><td>'+f(paid)+'</td><td>'+stt+'</td><td><button class="g" data-t="close" data-i="'+c.id+'">'+(c.closed?'פתיחה מחדש':'סגירת תיק')+'</button> <button class="g" data-t="edc" data-i="'+c.id+'">תיקון תיק</button> <button class="g" data-t="xc" data-i="'+c.id+'">ייצוא התיק לאקסל</button> <button class="g" data-t="delc" data-i="'+c.id+'">מחיקה</button></td></tr>'+
+   '<tr class="'+cl+'"'+(OPENC[c.id]?'':' hidden')+'><td colspan="7"><div class="wide"><table><tr><th>סיכום התיק</th><th>לפני מע״מ</th><th>מע״מ</th><th>כולל מע״מ</th></tr><tr><td class="good">הכנסות</td><td>'+f(x.iN)+'</td><td>'+f(x.iV)+'</td><td>'+f(x.iN+x.iV)+'</td></tr><tr><td class="bad">הוצאות</td><td>'+f(x.eN)+'</td><td>'+f(x.eV)+'</td><td>'+f(x.eN+x.eV)+'</td></tr><tr><th>הפרש (רווח / מע״מ לתשלום)</th><th>'+f(x.iN-x.eN)+'</th><th>'+f(x.iV-x.eV)+'</th><th>'+f((x.iN+x.iV)-(x.eN+x.eV))+'</th></tr></table></div><details data-d="'+c.id+'"><summary>פירוט השורות בתיק ('+ls.length+')</summary><div class="wide"><table>'+(ls.length?LH+ls.map(lineRow).join(''):'<tr><td class="mute">עדיין לא הוזנו שורות.</td></tr>')+'</table></div></details></td></tr>'});
   var gen=sumP(function(p){return p.agent===a.id&&!p.caseId&&(p.type==='adv'||p.type==='fin')});
   rem-=gen;
   var loan=sumP(function(p){return p.agent===a.id&&p.type==='loan'})-sumP(function(p){return p.agent===a.id&&p.type==='rep'});
@@ -344,6 +349,8 @@ document.body.addEventListener('click',function(e){var t=e.target.getAttribute('
  if(t==='dell')D.lines=D.lines.filter(function(l){return l.id!==i});
  if(t==='dela'&&confirm('למחוק את הסוכן/ת עם כל התיקים והתשלומים?')){var ids=D.cases.filter(function(c){return c.agent===i}).map(function(c){return c.id});D.agents=D.agents.filter(function(a){return a.id!==i});D.cases=D.cases.filter(function(c){return c.agent!==i});D.pays=D.pays.filter(function(p){return p.agent!==i});D.lines=D.lines.filter(function(l){return ids.indexOf(l.caseId)<0})}
  save();render()});
+$('agents').addEventListener('click',function(e){var tr=e.target.closest('tr.case');if(!tr||e.target.closest('[data-t]'))return;
+ var id=tr.getAttribute('data-c'),on=!OPENC[id];OPENC[id]=on;tr.nextElementSibling.hidden=!on;tr.querySelector('.case-b').setAttribute('aria-expanded',String(on))});
 $('reset').onclick=function(){if(confirm('למחוק הכול?')){D={agents:[],cases:[],pays:[],lines:[]};save();render()}};
 $('vat').oninput=function(){render();applyRO();saveVat()};$('fA').onchange=$('fM').oninput=$('fS').onchange=function(){render();applyRO()};
 var DL=null,editId=null,editC=null,editP=null;
