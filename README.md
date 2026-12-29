@@ -58,6 +58,14 @@ If `app/config.js` has no Supabase address, the app works as before:
 - **Opened directly in a browser:** data is saved only in that browser (`localStorage`).
 - **Run as a Claude artifact:** it uses Claude's shared database.
 
+### Tabs
+
+- **מבט כללי** (overview): totals, VAT, and the balance of each agent.
+- **הוספה** (adding): agents, cases, income/expenses, payments and loans, and the VAT rate. Editing a record
+  opens its form here and returns to where you were after saving or cancelling.
+- **תיקים** (records): all cases, lines and payments, for all agents or one agent.
+- **גיבויים** (backup): import, export and deleting all data.
+
 ### Searching in the dropdowns
 
 The agent and case dropdowns have a search box. Type any part of the client name, agent or month
@@ -65,10 +73,10 @@ The agent and case dropdowns have a search box. Type any part of the client name
 
 ### Open and closed cases
 
-Each case is marked **פתוח** (open) or **סגור** (closed, grey background). Under "מבט כללי" the case list can be
-filtered by month and by status. Filters only change the list: totals and balances always include every case.
+Each case is marked **פתוח** (open) or **סגור** (closed, grey background). Under "תיקים" the case list can be
+filtered by agent, month and status. The month and status filters only change the list: totals and balances always include every case.
 
-### Import and export (ייבוא וייצוא)
+### Import and export (ייבוא וייצוא, in the "גיבויים" tab)
 
 Choose an action (**ייצוא** / **ייבוא**) and a format (**אקסל** / **JSON**), then press the button.
 

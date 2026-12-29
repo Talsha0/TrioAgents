@@ -11,7 +11,7 @@
 :root{--bg:#f3f6f5;--card:#fff;--ink:#16302b;--mute:#5d7570;--line:#d8e3e0;--accent:#0e7c6b;--good:#0e7c6b;--bad:#b4452f;--soft:#e6f2ef;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10201d;--card:#173029;--ink:#e6f2ef;--mute:#9bb5af;--line:#2a4a42;--accent:#4fc7b2;--good:#4fc7b2;--bad:#f0917c;--soft:#1f3d35;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#10201d;--card:#173029;--ink:#e6f2ef;--mute:#9bb5af;--line:#2a4a42;--accent:#4fc7b2;--good:#4fc7b2;--bad:#f0917c;--soft:#1f3d35;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+html{--tabh:54px;scroll-padding-top:calc(env(safe-area-inset-top,0px) + var(--tabh) + 8px)}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,Arial,sans-serif;line-height:1.5}
 main{max-width:1020px;margin:0 auto;padding:16px}
 h1{font-size:1.6rem;margin:8px 0 16px}h2{font-size:1.1rem;margin:0 0 12px}h3{margin:0 0 10px;font-size:1.2rem}
@@ -29,12 +29,16 @@ th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white
 .good{color:var(--good)}.bad{color:var(--bad)}.mute{color:var(--mute)}
 .tag{padding:2px 8px;border-radius:10px;background:var(--soft);font-size:.8rem}
 /* Table header that stays visible while the page scrolls (see stickHeads) */
-.hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line)}.hd table{table-layout:fixed}
+.hd{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabh));z-index:5;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line)}.hd table{table-layout:fixed}
 /* Open / closed cases */
 .st{display:inline-block;margin-inline-end:8px;padding:1px 9px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-size:.78rem;font-weight:700}
 .c-closed .st{border-color:var(--mute);background:var(--mute);color:var(--card)}
 .c-closed>td{background:var(--bg)}.c-open>td:first-child{box-shadow:inset -4px 0 0 var(--accent)}.c-closed>td:first-child{box-shadow:inset -4px 0 0 var(--mute)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+/* Main tabs: stay at the top while the page scrolls */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;height:var(--tabh);margin:0 -16px 12px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:0 4px;background:none;color:var(--mute);border-radius:0;border-bottom:3px solid transparent;font-weight:500;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}.tabs button:focus-visible{outline-offset:-3px}
+#toast{position:fixed;z-index:60;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:10px 18px;border-radius:8px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(8,32,27,.25)}#toast:empty{display:none}
 [hidden]{display:none!important}
 html.cloud:not(.ready) #app{display:none}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
@@ -94,9 +98,26 @@ html.cloud:not(.ready) #app{display:none}
 <main id="app">
 <div id="ubar" hidden><span class="mute">מחובר/ת: <b id="uName"></b></span><span><button id="uAdmin" class="g" hidden>ניהול משתמשים</button> <button id="uOut" class="g">התנתקות</button></span></div>
 <h1>סוכנים, תיקים ותשלומים</h1>
+<div class="tabs" role="tablist" aria-label="ניווט ראשי">
+<button type="button" role="tab" id="t-overview" data-tab="overview" aria-controls="p-overview" aria-selected="true">מבט כללי</button>
+<button type="button" role="tab" id="t-add" data-tab="add" aria-controls="p-add" aria-selected="false">הוספה</button>
+<button type="button" role="tab" id="t-records" data-tab="records" aria-controls="p-records" aria-selected="false">תיקים</button>
+<button type="button" role="tab" id="t-backup" data-tab="backup" aria-controls="p-backup" aria-selected="false">גיבויים</button>
+</div>
 <p id="banner" class="mute">טוען…</p>
-
-<section><h2>הגדרות וסוכנים</h2>
+<section id="users" hidden><h2>ניהול משתמשים <button class="g" id="usRefresh">רענון</button></h2>
+<p class="mute" style="margin-top:0">משתמשים חדשים נכנסים עם Google או מייל ומופיעים כאן כממתינים. מאשרים פעם אחת.</p>
+<div id="usList"></div></section>
+<div id="p-overview" role="tabpanel" aria-labelledby="t-overview">
+<section><h2>מבט כללי</h2>
+<div class="sum" id="tot" style="margin:0"></div>
+</section>
+<section><h2>יתרות לפי סוכן/ת</h2>
+<div id="agsum"></div>
+</section>
+</div>
+<div id="p-add" role="tabpanel" aria-labelledby="t-add" hidden>
+<section><h2>סוכנים והגדרות</h2>
 <div class="grid">
 <label>אחוז מע״מ (%)<input id="vat" type="number" step="0.1" value="18"></label>
 <label>שם סוכן/ת חדש/ה<input id="an" placeholder="שם"></label>
@@ -140,20 +161,20 @@ html.cloud:not(.ready) #app{display:none}
 <button id="addP">הוספה</button>
 <button id="cancelP" class="g" style="display:none">ביטול תיקון</button>
 </div></section>
-
-<section><h2>מבט כללי</h2>
-<div class="sum" id="tot"></div>
-<div class="grid" style="max-width:540px">
-<label>סינון תיקים לפי חודש<input id="fM" type="month"></label>
-<label>סינון תיקים לפי מצב<select id="fS"><option value="">כל התיקים</option><option value="open">פתוחים בלבד</option><option value="closed">סגורים בלבד</option></select></label>
 </div>
-<p class="mute" style="margin:8px 0 0;font-size:.85rem">הסינון משפיע רק על רשימת התיקים. הסכומים והיתרות תמיד כוללים את כל התיקים.</p>
+<div id="p-records" role="tabpanel" aria-labelledby="t-records" hidden>
+<section><h2>תיקים</h2>
+<div class="grid">
+<label>סוכן/ת<select id="fA"><option value="">כל הסוכנים</option></select></label>
+<label>חודש<input id="fM" type="month"></label>
+<label>מצב<select id="fS"><option value="">כל התיקים</option><option value="open">פתוחים בלבד</option><option value="closed">סגורים בלבד</option></select></label>
+</div>
+<p class="mute" style="margin:8px 0 0;font-size:.85rem">סינון לפי חודש ומצב משפיע רק על רשימת התיקים. הסכומים והיתרות של כל סוכן/ת תמיד כוללים את כל התיקים.</p>
 </section>
 <div id="agents"></div>
 <section id="gensec"></section>
-<section id="users" hidden><h2>ניהול משתמשים <button class="g" id="usRefresh">רענון</button></h2>
-<p class="mute" style="margin-top:0">משתמשים חדשים נכנסים עם Google או מייל ומופיעים כאן כממתינים. מאשרים פעם אחת.</p>
-<div id="usList"></div></section>
+</div>
+<div id="p-backup" role="tabpanel" aria-labelledby="t-backup" hidden>
 <section><h2>ייבוא וייצוא</h2>
 <div class="grid">
 <label>פעולה<select id="ioAct"><option value="exp">ייצוא</option><option value="imp">ייבוא</option></select></label>
@@ -164,6 +185,8 @@ html.cloud:not(.ready) #app{display:none}
 <p id="ioHelp" class="mute" style="margin:8px 0 0"></p>
 <p id="xlmsg" class="mute" style="margin:4px 0 0"></p></section>
 <button class="g" id="reset">מחיקת כל הנתונים</button>
+</div>
+<div id="toast" role="status"></div>
 </main>
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/supabase-2.118.0.js"></script>
@@ -188,7 +211,7 @@ function save(){
   D[c].forEach(function(it){seen[it.id]=1;var js=sj(it);if(SYNC[c][it.id]!==js){SYNC[c][it.id]=js;DB.collection(c).doc(it.id).set(JSON.parse(js)).catch(werr)}});
   Object.keys(SYNC[c]).forEach(function(id){if(!seen[id]){delete SYNC[c][id];DB.collection(c).doc(id).delete().catch(werr)}})})}
 function saveVat(){if(!DB||!CANW)return;clearTimeout(vt);vt=setTimeout(function(){DB.doc('settings/main').set({vat:parseFloat($('vat').value)||0}).catch(werr)},600)}
-function applyRO(){if(CANW)return;document.querySelectorAll('input,select,button').forEach(function(el){if(el.id==='fM'||el.id==='fS'||el.id==='ioAct'||el.id==='ioFmt'||(el.id==='ioGo'&&$('ioAct').value==='exp')||el.getAttribute('data-t')==='xc')return;el.disabled=true})}
+function applyRO(){if(CANW)return;document.querySelectorAll('input,select,button').forEach(function(el){if(el.id==='fA'||el.id==='fM'||el.id==='fS'||el.hasAttribute('data-tab')||el.closest('.pk-btn,.pk-pop')||el.getAttribute('data-t')==='goa'||el.id==='ioAct'||el.id==='ioFmt'||(el.id==='ioGo'&&$('ioAct').value==='exp')||el.getAttribute('data-t')==='xc')return;el.disabled=true})}
 var $=function(i){return document.getElementById(i)};
 $('lD').valueAsDate=new Date();$('pD').valueAsDate=new Date();$('cM').value=new Date().toISOString().slice(0,7);
 function f(n){return n.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪'}
@@ -210,8 +233,11 @@ function render(){
  $('lC').innerHTML='<option value="">הוצאה / הכנסה כללית (ללא תיק)</option>'+D.cases.map(function(c){return '<option value="'+c.id+'">'+esc(agentName(c.agent))+' – '+c.month+' – '+esc(c.name)+'</option>'}).join('');
  if(k3)$('lC').value=k3;
  fillCases();
+ var fa=$('fA').value;$('fA').innerHTML='<option value="">כל הסוכנים</option>'+opts;
+ if(!D.agents.some(function(a){return a.id===fa}))fa='';$('fA').value=fa;
+ var opened={};document.querySelectorAll('#agents details[open]').forEach(function(d){opened[d.getAttribute('data-d')]=1});
  $('alist').innerHTML=D.agents.length?D.agents.map(function(a){return '<span class="tag">'+esc(a.name)+' – '+a.pct+'% לסוכן/ת, '+(100-a.pct)+'% לי</span> '}).join(' '):'<span class="mute">הוסיפי סוכן/ת כדי להתחיל.</span>';
- var T={iN:0,eN:0,iV:0,eV:0,my:0},fm=$('fM').value,fs=$('fS').value,h='';
+ var T={iN:0,eN:0,iV:0,eV:0,my:0},fm=$('fM').value,fs=$('fS').value,h='',sm='';
  D.agents.forEach(function(a){
   var cs=D.cases.filter(function(c){return c.agent===a.id}),earned=0,openPaid=0,openExp=0,rem=0,rows='';
   cs.forEach(function(c){var x=cc(c.id);T.iN+=x.iN;T.eN+=x.eN;T.iV+=x.iV;T.eV+=x.eV;
@@ -224,11 +250,13 @@ function render(){
      :(paid>share+0.005?'<b class="bad">מקדמה גבוהה מהחלק: '+f(paid-share)+'</b>':'<span class="mute">מקדמות: '+f(paid)+'</span>');
    var ls=D.lines.filter(function(l){return l.caseId===c.id});
    rows+='<tr class="'+cl+'"><td>'+c.month+'</td><td><span class="st">'+(c.closed?'סגור':'פתוח')+'</span>'+esc(c.name)+'</td><td>'+f(x.profit)+'</td><td>'+f(share)+'</td><td>'+f(paid)+'</td><td>'+stt+'</td><td><button class="g" data-t="close" data-i="'+c.id+'">'+(c.closed?'פתיחה מחדש':'סגירת תיק')+'</button> <button class="g" data-t="edc" data-i="'+c.id+'">תיקון תיק</button> <button class="g" data-t="xc" data-i="'+c.id+'">ייצוא התיק לאקסל</button> <button class="g" data-t="delc" data-i="'+c.id+'">מחיקה</button></td></tr>'+
-   '<tr class="'+cl+'"><td colspan="7"><div class="wide"><table><tr><th>סיכום התיק</th><th>לפני מע״מ</th><th>מע״מ</th><th>כולל מע״מ</th></tr><tr><td class="good">הכנסות</td><td>'+f(x.iN)+'</td><td>'+f(x.iV)+'</td><td>'+f(x.iN+x.iV)+'</td></tr><tr><td class="bad">הוצאות</td><td>'+f(x.eN)+'</td><td>'+f(x.eV)+'</td><td>'+f(x.eN+x.eV)+'</td></tr><tr><th>הפרש (רווח / מע״מ לתשלום)</th><th>'+f(x.iN-x.eN)+'</th><th>'+f(x.iV-x.eV)+'</th><th>'+f((x.iN+x.iV)-(x.eN+x.eV))+'</th></tr></table></div><details><summary>פירוט השורות בתיק ('+ls.length+')</summary><div class="wide"><table>'+(ls.length?LH+ls.map(lineRow).join(''):'<tr><td class="mute">עדיין לא הוזנו שורות.</td></tr>')+'</table></div></details></td></tr>'});
+   '<tr class="'+cl+'"><td colspan="7"><div class="wide"><table><tr><th>סיכום התיק</th><th>לפני מע״מ</th><th>מע״מ</th><th>כולל מע״מ</th></tr><tr><td class="good">הכנסות</td><td>'+f(x.iN)+'</td><td>'+f(x.iV)+'</td><td>'+f(x.iN+x.iV)+'</td></tr><tr><td class="bad">הוצאות</td><td>'+f(x.eN)+'</td><td>'+f(x.eV)+'</td><td>'+f(x.eN+x.eV)+'</td></tr><tr><th>הפרש (רווח / מע״מ לתשלום)</th><th>'+f(x.iN-x.eN)+'</th><th>'+f(x.iV-x.eV)+'</th><th>'+f((x.iN+x.iV)-(x.eN+x.eV))+'</th></tr></table></div><details data-d="'+c.id+'"><summary>פירוט השורות בתיק ('+ls.length+')</summary><div class="wide"><table>'+(ls.length?LH+ls.map(lineRow).join(''):'<tr><td class="mute">עדיין לא הוזנו שורות.</td></tr>')+'</table></div></details></td></tr>'});
   var gen=sumP(function(p){return p.agent===a.id&&!p.caseId&&(p.type==='adv'||p.type==='fin')});
   rem-=gen;
   var loan=sumP(function(p){return p.agent===a.id&&p.type==='loan'})-sumP(function(p){return p.agent===a.id&&p.type==='rep'});
-  var net=rem-loan;
+  var net=rem-loan,nc=cs.filter(function(c){return c.closed}).length;
+  sm+='<tr><td>'+esc(a.name)+'</td><td>'+(cs.length-nc)+'</td><td>'+nc+'</td><td class="'+(rem<-0.005?'bad':'')+'">'+f(rem)+'</td><td class="'+(loan>0.005?'bad':'')+'">'+f(loan)+'</td><td class="'+(net<-0.005?'bad':'good')+'"><b>'+f(net)+'</b></td><td><button class="g" data-t="goa" data-i="'+a.id+'">הצגת התיקים</button></td></tr>';
+  if(fa&&fa!==a.id)return;
   var pr=D.pays.filter(function(p){return p.agent===a.id}).map(function(p){
    var tn={adv:'מקדמה',fin:'תשלום סופי',loan:'הלוואה',rep:'החזר הלוואה'}[p.type],c=D.cases.filter(function(c){return c.id===p.caseId})[0];
    return '<tr><td>'+p.date+'</td><td>'+tn+'</td><td>'+(c?esc(c.name):'–')+'</td><td>'+f(p.amt)+'</td><td><button class="g" data-t="edp" data-i="'+p.id+'">תיקון</button> <button class="g" data-t="delp" data-i="'+p.id+'">מחיקה</button></td></tr>'}).join('');
@@ -239,12 +267,14 @@ function render(){
    box('חלק צפוי מתיקים פתוחים',f(openExp))+box('מקדמות על תיקים פתוחים',f(openPaid))+'</div>'+
    (net<-0.005?'<p class="bad"><b>שימי לב: שולם לסוכן/ת יותר ממה שמגיע, בפער של '+f(-net)+'.</b></p>':'')+
    '<div class="wide stick"><table><tr><th>חודש</th><th>תיק</th><th>רווח לפני מע״מ</th><th>חלק הסוכן/ת</th><th>שולם</th><th>מצב</th><th></th></tr>'+(rows||'<tr><td colspan="7" class="mute">אין תיקים להצגה.</td></tr>')+'</table></div>'+
-   (pr?'<details style="margin-top:10px"><summary>תשלומים והלוואות</summary><div class="wide stick"><table><tr><th>תאריך</th><th>סוג</th><th>תיק</th><th>סכום</th><th></th></tr>'+pr+'</table></div></details>':'')+'</section>'});
- $('agents').innerHTML=h;
+   (pr?'<details data-d="pays-'+a.id+'" style="margin-top:10px"><summary>תשלומים והלוואות</summary><div class="wide stick"><table><tr><th>תאריך</th><th>סוג</th><th>תיק</th><th>סכום</th><th></th></tr>'+pr+'</table></div></details>':'')+'</section>'});
+ $('agents').innerHTML=h||'<section class="mute">אין סוכנים עדיין. מוסיפים סוכן/ת ותיקים בלשונית "הוספה".</section>';
+ document.querySelectorAll('#agents details').forEach(function(d){if(opened[d.getAttribute('data-d')])d.open=true});
+ $('agsum').innerHTML=sm?'<div class="wide"><table><tr><th>סוכן/ת</th><th>תיקים פתוחים</th><th>תיקים סגורים</th><th>יתרה לתשלום</th><th>חוב הלוואה</th><th>נטו אחרי קיזוז</th><th></th></tr>'+sm+'</table></div>':'<span class="mute">אין סוכנים עדיין. מוסיפים סוכן/ת בלשונית "הוספה".</span>';
  var gl=D.lines.filter(function(l){return !l.caseId});
  gl.forEach(function(l){var x=lc(l);if(l.type==='inc'){T.iN+=x.net;T.iV+=x.vat;T.my+=x.net}else{T.eN+=x.net;T.eV+=x.vat;T.my-=x.net}});
  $('gensec').innerHTML=gl.length?'<h2>הכנסות והוצאות כלליות (ללא תיק, כולן שלי)</h2><div class="wide stick"><table>'+LH+gl.map(lineRow).join('')+'</table></div>':'';
- $('gensec').style.display=gl.length?'':'none';
+ $('gensec').style.display=gl.length&&!fa?'':'none';
  var vb=T.iV-T.eV;
  $('tot').innerHTML=box('הכנסות לפני מע״מ',f(T.iN))+box('הוצאות לפני מע״מ',f(T.eN))+box('רווח לפני מע״מ',f(T.iN-T.eN))+box('החלק שלי מהרווח',f(T.my),'good')+box('מע״מ עסקאות / תשומות',f(T.iV)+' / '+f(T.eV))+box(vb>=0?'מע״מ לתשלום':'מע״מ להחזר',f(Math.abs(vb)));
  stickHeads();
@@ -268,23 +298,46 @@ function stickHeads(){
   w.addEventListener('scroll',sync,{passive:true});fit();
   // Watch the cells, not only the table: a late web font moves columns without resizing the table.
   [t].concat([].slice.call(row.cells)).forEach(function(el){el._fit=fit;HRO.observe(el)})})}
+// ---------- tabs. The tab is kept in the address (#records), so refresh and the Back button work.
+var TABS=['overview','add','records','backup'],TAB='overview',TPOS={},BACK=null,toastT=null;
+function showTab(n,nohist){
+ if(TABS.indexOf(n)<0)n='overview';
+ if(n===TAB)return;
+ TPOS[TAB]=window.scrollY;TAB=n;
+ TABS.forEach(function(x){var on=x===n;$('p-'+x).hidden=!on;$('t-'+x).setAttribute('aria-selected',String(on));$('t-'+x).tabIndex=on?0:-1});
+ if(!nohist)try{history.pushState(null,'','#'+n)}catch(e){}
+ // Size the pinned table headers before scrolling, they affect the page height.
+ document.querySelectorAll('#p-'+n+' .stick table').forEach(function(t){if(t._fit)t._fit()});
+ window.scrollTo(0,TPOS[n]||0)}
+function tabFromUrl(){showTab(location.hash.slice(1),1)}
+document.querySelectorAll('[data-tab]').forEach(function(b,i,all){
+ b.tabIndex=i?-1:0;
+ b.onclick=function(){showTab(b.getAttribute('data-tab'))};
+ b.onkeydown=function(e){var k={ArrowLeft:i+1,ArrowRight:i-1,Home:0,End:all.length-1}[e.key];if(k===undefined)return; // right-to-left: left is next
+  e.preventDefault();var t=all[(k+all.length)%all.length];t.click();t.focus()}});
+try{history.scrollRestoration='manual'}catch(e){}
+window.addEventListener('popstate',tabFromUrl);tabFromUrl();
+// The edit forms are in the "add" tab: go there to edit, and return to the same place when done.
+function goEdit(){if(TAB!=='add')BACK=TAB;showTab('add')}
+function doneEdit(){var b=BACK;BACK=null;if(b)showTab(b)}
+function toast(t){$('toast').textContent=t;clearTimeout(toastT);toastT=setTimeout(function(){$('toast').textContent=''},3000)}
 $('pA').onchange=fillCases;
-$('addA').onclick=function(){var n=$('an').value.trim(),p=parseFloat($('ap').value);if(!n||isNaN(p)){$('an').focus();return}D.agents.push({id:uid(),name:n,pct:p});$('an').value='';save();render()};
+$('addA').onclick=function(){var n=$('an').value.trim(),p=parseFloat($('ap').value);if(!n||isNaN(p)){$('an').focus();return}D.agents.push({id:uid(),name:n,pct:p});$('an').value='';save();render();toast('הסוכן/ת נוסף/ה.')};
 $('addC').onclick=function(){if(!$('cA').value){$('an').focus();return}
  if(editC){var ec=D.cases.filter(function(c){return c.id===editC})[0];
   if(ec){ec.agent=$('cA').value;ec.month=$('cM').value;ec.name=$('cN').value||'תיק';D.pays.forEach(function(p){if(p.caseId===editC)p.agent=ec.agent})}
-  stopEditC();save();render();return}
+  stopEditC();save();render();doneEdit();toast('התיקון נשמר.');return}
  var id=uid();D.cases.push({id:id,agent:$('cA').value,month:$('cM').value,name:$('cN').value||'תיק',closed:false});
- $('cN').value='';save();render();$('lC').value=id;$('lN').focus()};
-$('addL').onclick=function(){var a=parseFloat($('lA').value);if(!a||a<=0){$('lA').focus();return}
+ $('cN').value='';save();render();$('lC').value=id;$('lN').focus();toast('התיק נוסף. אפשר להוסיף לו הכנסות והוצאות.')};
+$('addL').onclick=function(){var ed=!!editId,a=parseFloat($('lA').value);if(!a||a<=0){$('lA').focus();return}
  var o={caseId:$('lC').value,type:$('lT').value,date:$('lD').value,desc:$('lN').value,amt:a,incl:$('lI').value,rate:$('lR').value};
  if(editId){D.lines.forEach(function(l){if(l.id===editId)Object.assign(l,o)});stopEdit()}else{o.id=uid();D.lines.push(o)}
- $('lN').value='';$('lA').value='';save();render();$('lN').focus()};
-$('addP').onclick=function(){var s=parseFloat($('pS').value);if(!$('pA').value||!s||s<=0){$('pS').focus();return}
+ $('lN').value='';$('lA').value='';save();render();if(ed)doneEdit();else $('lN').focus();toast(ed?'התיקון נשמר.':o.type==='inc'?'ההכנסה נוספה.':'ההוצאה נוספה.')};
+$('addP').onclick=function(){var ed=!!editP,s=parseFloat($('pS').value);if(!$('pA').value||!s||s<=0){$('pS').focus();return}
  var t=$('pT').value;var o={agent:$('pA').value,type:t,caseId:(t==='adv'||t==='fin')?$('pC').value:'',date:$('pD').value,amt:s};
  if(editP){D.pays.forEach(function(p){if(p.id===editP)Object.assign(p,o)});stopEditP()}else{o.id=uid();D.pays.push(o)}
- $('pS').value='';save();render()};
-document.body.addEventListener('click',function(e){var t=e.target.getAttribute('data-t'),i=e.target.getAttribute('data-i');if(!t)return;if(t==='edp'){startEditP(i);return}if(t==='edc'){startEditC(i);return}if(t==='edl'){startEdit(i);return}if(t==='xc'){exportCase(i);return}
+ $('pS').value='';save();render();if(ed)doneEdit();toast(ed?'התיקון נשמר.':t==='loan'?'ההלוואה נוספה.':t==='rep'?'החזר ההלוואה נוסף.':'התשלום נוסף.')};
+document.body.addEventListener('click',function(e){var t=e.target.getAttribute('data-t'),i=e.target.getAttribute('data-i');if(!t)return;if(t==='edp'){startEditP(i);return}if(t==='edc'){startEditC(i);return}if(t==='edl'){startEdit(i);return}if(t==='xc'){exportCase(i);return}if(t==='goa'){$('fA').value=i;$('fM').value='';$('fS').value='';render();applyRO();TPOS.records=0;showTab('records');return}
  if(t==='close')D.cases.forEach(function(c){if(c.id===i)c.closed=!c.closed});
  if(t==='delc'&&confirm('למחוק את התיק?')){D.cases=D.cases.filter(function(c){return c.id!==i});D.pays=D.pays.filter(function(p){return p.caseId!==i});D.lines=D.lines.filter(function(l){return l.caseId!==i})}
  if(t==='delp')D.pays=D.pays.filter(function(p){return p.id!==i});
@@ -292,7 +345,7 @@ document.body.addEventListener('click',function(e){var t=e.target.getAttribute('
  if(t==='dela'&&confirm('למחוק את הסוכן/ת עם כל התיקים והתשלומים?')){var ids=D.cases.filter(function(c){return c.agent===i}).map(function(c){return c.id});D.agents=D.agents.filter(function(a){return a.id!==i});D.cases=D.cases.filter(function(c){return c.agent!==i});D.pays=D.pays.filter(function(p){return p.agent!==i});D.lines=D.lines.filter(function(l){return ids.indexOf(l.caseId)<0})}
  save();render()});
 $('reset').onclick=function(){if(confirm('למחוק הכול?')){D={agents:[],cases:[],pays:[],lines:[]};save();render()}};
-$('vat').oninput=function(){render();applyRO();saveVat()};$('fM').oninput=$('fS').onchange=function(){render();applyRO()};
+$('vat').oninput=function(){render();applyRO();saveVat()};$('fA').onchange=$('fM').oninput=$('fS').onchange=function(){render();applyRO()};
 var DL=null,editId=null,editC=null,editP=null;
 function saveFile(name,data,type){
  if(DL)return DL.save({filename:name,data:data});
@@ -337,25 +390,25 @@ function exportExcel(){
  var buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
  saveFile('הנהלת-חשבונות-'+new Date().toISOString().slice(0,10)+'.xlsx',buf).then(function(){$('xlmsg').textContent='הקובץ נשמר.'}).catch(function(err){$('xlmsg').textContent=(err&&err.code==='declined')?'':'השמירה לא הצליחה.'})};
 function startEditP(id){var p=D.pays.filter(function(p){return p.id===id})[0];if(!p)return;
- editP=id;$('pA').value=p.agent;fillCases();$('pT').value=p.type;$('pC').value=p.caseId||'';$('pD').value=p.date||'';$('pS').value=p.amt;
+ editP=id;goEdit();$('pA').value=p.agent;fillCases();$('pT').value=p.type;$('pC').value=p.caseId||'';$('pD').value=p.date||'';$('pS').value=p.amt;
  $('addP').textContent='שמירת תיקון';$('cancelP').style.display='';$('ph').textContent='תיקון תשלום / הלוואה';
  $('pS').scrollIntoView({behavior:'smooth',block:'center'});$('pS').focus()}
 function stopEditP(){editP=null;$('addP').textContent='הוספה';$('cancelP').style.display='none';$('ph').textContent='תשלום או הלוואה';$('pS').value=''}
-$('cancelP').onclick=stopEditP;
+$('cancelP').onclick=function(){stopEditP();doneEdit()};
 function startEditC(id){var c=D.cases.filter(function(c){return c.id===id})[0];if(!c)return;
- editC=id;$('cA').value=c.agent;$('cM').value=c.month;$('cN').value=c.name;
+ editC=id;goEdit();$('cA').value=c.agent;$('cM').value=c.month;$('cN').value=c.name;
  $('addC').textContent='שמירת תיקון תיק';$('cancelC').style.display='';$('ch').textContent='תיקון תיק (סוכן/ת, חודש או שם)';
  $('cM').scrollIntoView({behavior:'smooth',block:'center'});$('cM').focus()}
 function stopEditC(){editC=null;$('addC').textContent='הוספת תיק';$('cancelC').style.display='none';$('ch').textContent='תיק חדש';$('cN').value=''}
-$('cancelC').onclick=stopEditC;
+$('cancelC').onclick=function(){stopEditC();doneEdit()};
 function startEdit(id){var l=D.lines.filter(function(l){return l.id===id})[0];if(!l)return;
- editId=id;$('lC').value=l.caseId||'';$('lT').value=l.type;$('lD').value=l.date||'';$('lN').value=l.desc||'';$('lA').value=l.amt;$('lI').value=l.incl;$('lR').value=l.rate;
+ editId=id;goEdit();$('lC').value=l.caseId||'';$('lT').value=l.type;$('lD').value=l.date||'';$('lN').value=l.desc||'';$('lA').value=l.amt;$('lI').value=l.incl;$('lR').value=l.rate;
  $('addL').textContent='שמירת תיקון';$('cancelL').style.display='';$('lh').textContent='תיקון שורה';
  $('lA').scrollIntoView({behavior:'smooth',block:'center'});$('lA').focus()}
 function stopEdit(){editId=null;$('addL').textContent='הוספה';$('cancelL').style.display='none';$('lh').textContent='הוספת הכנסה או הוצאה';$('lN').value='';$('lA').value=''}
-$('cancelL').onclick=stopEdit;
+$('cancelL').onclick=function(){stopEdit();doneEdit()};
 function exportCase(id){
- if(typeof XLSX==='undefined'||!canDownload()){$('xlmsg').textContent='הורדת קבצים לא זמינה בתצוגה הזו.';return}
+ if(typeof XLSX==='undefined'||!canDownload()){toast('הורדת קבצים לא זמינה בתצוגה הזו.');return}
  var r2=function(n){return Math.round(n*100)/100};
  var c=D.cases.filter(function(c){return c.id===id})[0],a=D.agents.filter(function(a){return a.id===c.agent})[0]||{pct:0,name:''};
  var x=cc(id),sh=x.profit*a.pct/100,ps=D.pays.filter(function(p){return p.caseId===id}),pd=ps.reduce(function(t,p){return t+((p.type==='adv'||p.type==='fin')?p.amt:0)},0);
@@ -370,7 +423,7 @@ function exportCase(id){
  [['סגירת תיק',A],['שורות',L],['תשלומים',P]].forEach(function(z){var ws=XLSX.utils.aoa_to_sheet(z[1]);ws['!cols']=[{wch:34},{wch:18},{wch:18},{wch:18},{wch:14},{wch:14},{wch:16}];XLSX.utils.book_append_sheet(wb,ws,z[0])});
  wb.Workbook={Views:[{RTL:true}]};
  var nm=('תיק-'+c.name+'-'+c.month).replace(/[\\\/:*?"<>|]/g,'');
- saveFile(nm+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'})).then(function(){$('xlmsg').textContent='הקובץ נשמר.'}).catch(function(err){$('xlmsg').textContent=(err&&err.code==='declined')?'':'השמירה לא הצליחה.'})}
+ saveFile(nm+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'})).then(function(){toast('הקובץ נשמר.')}).catch(function(err){toast((err&&err.code==='declined')?'':'השמירה לא הצליחה.')})}
 // ---------- import / export (Excel or JSON)
 var TYPE_L={inc:'הכנסה',exp:'הוצאה'},PAY_L={adv:'מקדמה',fin:'תשלום סופי',loan:'הלוואה',rep:'החזר הלוואה'};
 var DS={set:'נתונים - הגדרות',agents:'נתונים - סוכנים',cases:'נתונים - תיקים',lines:'נתונים - שורות',pays:'נתונים - תשלומים'};
@@ -479,6 +532,7 @@ if(window.Picker){
  var caseInfo=function(withAgent){return function(id){var c=D.cases.filter(function(c){return c.id===id})[0];if(!c)return null;
   var m=String(c.month||''),ag=withAgent?agentName(c.agent):'';
   return{title:String(c.name||''),meta:[ag,m].filter(Boolean).join(' · '),keys:m.split('-').reverse().join('/')}}};
+ Picker.enhance($('fA'),{placeholder:'כל הסוכנים',search:'חיפוש סוכן/ת…',empty:'אין סוכנים עדיין.'});
  ['cA','pA'].forEach(function(i){Picker.enhance($(i),{placeholder:'אין סוכנים עדיין',search:'חיפוש סוכן/ת…',empty:'אין סוכנים עדיין.'})});
  Picker.enhance($('lC'),{placeholder:'',search:'חיפוש לפי לקוח, סוכן/ת או חודש…',empty:'אין תיקים עדיין.',describe:caseInfo(true)});
  Picker.enhance($('pC'),{placeholder:'',search:'חיפוש לפי לקוח או חודש…',empty:'אין תיקים עדיין.',describe:caseInfo(false)})}

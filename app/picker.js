@@ -164,10 +164,10 @@
       input.value = q || '';
       draw();
       place();
-      // Make room under the field: for the whole panel, and on phones also for the on-screen keyboard.
+      // Make room under the field, but keep it below the page tabs: for the whole panel, and on phones also for the on-screen keyboard.
       var top = btn.getBoundingClientRect().top, over = pop.getBoundingClientRect().bottom + 12 - window.innerHeight;
-      if (touch()) window.scrollBy(0, top - 70);
-      else if (over > 0) window.scrollBy(0, Math.min(over, top - 12));
+      if (touch()) window.scrollBy(0, top - 84);
+      else if (over > 0) window.scrollBy(0, Math.min(over, top - 66));
       input.focus({ preventScroll: true });
     }
     function close(refocus) {
