@@ -74,7 +74,7 @@ The agent and case dropdowns have a search box. Type any part of the client name
 
 ### Open and closed cases
 
-Each case is marked **פתוח** (open) or **סגור** (closed, grey background). Under "תיקים" the case list can be
+Each case is marked **פתוח** (open) or **סגור** (closed, grey label). Under "תיקים" the case list can be
 filtered by agent, month and status. The month and status filters only change the list: totals and balances always include every case.
 
 ### Import and export (ייבוא וייצוא, in the "גיבויים" tab)
